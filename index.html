@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vault (Notes + Images Albums)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:rgba(255,255,255,.07); --line:rgba(255,255,255,.14);
+      --text:#eaf0ff; --muted:rgba(234,240,255,.75);
+      --accent:#7c3aed; --ok:#22c55e; --danger:#ef4444;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:system-ui,Segoe UI,Tahoma; background:var(--bg); color:var(--text);}
+    header{max-width:1150px; margin:auto; padding:22px 16px 12px;}
+    h1{margin:0 0 6px; font-size:22px}
+    p{margin:0 0 12px; color:var(--muted); line-height:1.45}
+
+    .tabs{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; align-items:center;}
+    .tab{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.08);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:999px;
+      cursor:pointer;
+      font-weight:900;
+    }
+    .tab.active{background:rgba(124,58,237,.25); border-color:rgba(124,58,237,.55)}
+    .pill{
+      font-size:12px; padding:6px 10px; border-radius:999px;
+      background:rgba(255,255,255,.10); border:1px solid var(--line);
+      color:var(--text);
+    }
+
+    .toolbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:12px;}
+    input, textarea, select{
+      background:rgba(0,0,0,.22); color:var(--text);
+      border:1px solid var(--line); border-radius:12px; padding:10px 12px;
+      outline:none;
+    }
+    input::placeholder, textarea::placeholder{color:rgba(234,240,255,.55)}
+    textarea{width:100%; min-height:130px; resize:vertical}
+
+    .btn{
+      border:0; border-radius:12px; padding:10px 12px; cursor:pointer; font-weight:900;
+      background:var(--accent); color:white;
+    }
+    .btn.secondary{background:rgba(255,255,255,.10); color:var(--text); border:1px solid var(--line)}
+    .btn.ok{background:var(--ok); color:#07210f}
+    .btn.danger{background:rgba(239,68,68,.16); color:#ffd7d7; border:1px solid rgba(239,68,68,.38)}
+
+    details{
+      background:rgba(255,255,255,.06); border:1px solid var(--line);
+      border-radius:16px; padding:10px 12px; margin-top:12px;
+    }
+    summary{cursor:pointer; font-weight:950}
+    .muted{color:var(--muted); font-size:12px}
+
+    .wrap{max-width:1150px; margin:auto; padding:10px 16px 28px;}
+    .grid{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(320px,1fr));}
+
+    .card{
+      background:var(--card); border:1px solid var(--line);
+      border-radius:18px; padding:14px;
+      box-shadow:0 10px 30px rgba(0,0,0,.25);
+      display:flex; flex-direction:column; gap:10px;
+      overflow:hidden;
+    }
+    .row{display:flex; gap:10px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap}
+    .title{font-weight:950; font-size:14px}
+    .meta{color:var(--muted); font-size:12px}
+    pre{
+      margin:0; white-space:pre-wrap; word-break:break-word;
+      background:rgba(0,0,0,.18); border:1px solid rgba(255,255,255,.10);
+      border-radius:14px; padding:10px; color:rgba(234,240,255,.92);
+      font-size:13px; line-height:1.45;
+    }
+    .actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+
+    img.thumb{
+      width:100%;
+      display:block;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.12);
+      background:rgba(0,0,0,.18);
+    }
+
+    .twoCol{display:grid; grid-template-columns:1fr; gap:10px}
+    @media (min-width: 900px){
+      .twoCol{grid-template-columns: 1fr 1fr;}
+    }
+
+    .dropZone{
+      border:1px dashed rgba(255,255,255,.25);
+      border-radius:16px;
+      padding:14px;
+      background:rgba(255,255,255,.04);
+      font-weight:900;
+      user-select:none;
+    }
+    .dropZone.active{
+      border-color: rgba(124,58,237,.7);
+      background: rgba(124,58,237,.10);
+    }
+
+    .badge{
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.08);
+      font-size:12px;
+      font-weight:900;
+    }
+
+    .toast{
+      position:fixed; left:50%; bottom:16px; transform:translateX(-50%);
+      background:rgba(0,0,0,.72); color:var(--text); border:1px solid rgba(255,255,255,.16);
+      padding:10px 12px; border-radius:999px; font-weight:950;
+      opacity:0; pointer-events:none; transition:opacity .18s ease;
+    }
+    .toast.show{opacity:1}
+
+    /* simple modal */
+    .modalBack{
+      position:fixed; inset:0; background:rgba(0,0,0,.55);
+      display:none; align-items:center; justify-content:center;
+      padding:14px;
+    }
+    .modalBack.show{display:flex;}
+    .modal{
+      width:min(720px, 100%);
+      background:rgba(20,27,44,.96);
+      border:1px solid rgba(255,255,255,.16);
+      border-radius:18px;
+      padding:14px;
+      box-shadow:0 20px 60px rgba(0,0,0,.45);
+      display:grid; gap:10px;
+    }
+    .modal h2{margin:0; font-size:16px}
+    .modal .row2{display:grid; gap:10px; grid-template-columns:1fr}
+    @media (min-width:700px){
+      .modal .row2{grid-template-columns:1fr 1fr}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Vault 🗂️ (Notes + Images Albums)</h1>
+  <p>เพิ่มปุ่ม “Edit รูป” เพื่อแก้ชื่อ/คำบรรยาย/ย้ายหมวดได้</p>
+
+  <div class="tabs">
+    <button class="tab active" id="tabNotes">📝 Notes</button>
+    <button class="tab" id="tabImages">🖼️ Images</button>
+    <span class="pill" id="statusPill">Ready</span>
+  </div>
+
+  <!-- NOTES -->
+  <section id="notesSection">
+    <div class="toolbar">
+      <input id="noteSearch" placeholder="ค้นหาโน๊ต..." style="flex:1; min-width:240px" />
+      <button class="btn secondary" id="noteClearSearch">ล้างค้นหา</button>
+      <span class="pill" id="noteCount">0 notes</span>
+    </div>
+
+    <details open>
+      <summary>เพิ่มโน๊ตใหม่</summary>
+      <div style="display:grid; gap:10px; margin-top:10px;">
+        <input id="noteTitle" placeholder="หัวข้อโน๊ต" />
+        <textarea id="noteBody" placeholder="พิมพ์โน๊ต..."></textarea>
+        <div class="toolbar" style="margin:0">
+          <button class="btn ok" id="noteAdd">บันทึกโน๊ต</button>
+          <button class="btn secondary" id="noteCopyDraft">Copy Draft</button>
+          <button class="btn secondary" id="noteExport">Export Notes</button>
+          <button class="btn secondary" id="noteImport">Import Notes</button>
+          <button class="btn secondary" id="noteReset">Reset ตัวอย่าง</button>
+        </div>
+        <textarea id="noteIO" placeholder="วาง/ดู JSON ของ Notes ที่นี่"></textarea>
+      </div>
+    </details>
+  </section>
+
+  <!-- IMAGES -->
+  <section id="imagesSection" style="display:none;">
+    <div class="toolbar">
+      <input id="imgSearch" placeholder="ค้นหารูป..." style="flex:1; min-width:240px" />
+      <button class="btn secondary" id="imgClearSearch">ล้างค้นหา</button>
+
+      <select id="albumFilter" title="เลือกหมวดที่จะแสดง">
+        <option value="ALL">ทั้งหมด</option>
+      </select>
+
+      <span class="pill" id="imgCount">0 images</span>
+    </div>
+
+    <details open>
+      <summary>อัปโหลดรูปใหม่</summary>
+
+      <div class="twoCol" style="margin-top:10px;">
+        <div style="display:grid; gap:10px;">
+          <div class="toolbar" style="margin:0">
+            <select id="albumSelect" style="flex:1; min-width:200px" title="เลือกหมวดที่จะบันทึก">
+              <option value="default">default</option>
+            </select>
+            <input id="newAlbumName" placeholder="เพิ่มหมวดใหม่ เช่น golf1" style="flex:1; min-width:180px" />
+            <button class="btn secondary" id="addAlbumBtn">+ เพิ่มหมวด</button>
+            <button class="btn danger" id="deleteAlbumBtn">ลบหมวด</button>
+          </div>
+
+          <input id="imgTitle" placeholder="ชื่อรูป" />
+          <textarea id="imgCaption" placeholder="คำบรรยาย/โน๊ตสั้น ๆ (ไม่บังคับ)"></textarea>
+
+          <input id="imgFile" type="file" accept="image/*" />
+          <div id="dropZone" class="dropZone">ลากรูปมาวางที่นี่ หรือ Ctrl+V เพื่อวางรูป</div>
+
+          <input id="imgUrl" placeholder="วาง Image URL จากเว็บ (https://...jpg/png/webp...)" />
+          <button class="btn secondary" id="imgAddFromUrl">ดึงรูปจาก URL แล้วบันทึก</button>
+
+          <div class="muted">⚠️ เก็บรูปเป็น Base64 ใน LocalStorage → รูปใหญ่/เยอะอาจเต็ม</div>
+
+          <div class="toolbar" style="margin:0">
+            <button class="btn ok" id="imgAdd">บันทึกรูป (จากไฟล์)</button>
+            <button class="btn secondary" id="imgExport">Export Images</button>
+            <button class="btn secondary" id="imgImport">Import Images</button>
+            <button class="btn secondary" id="imgReset">Reset Images</button>
+          </div>
+        </div>
+
+        <div style="display:grid; gap:10px;">
+          <div class="muted">Preview</div>
+          <img id="imgPreview" class="thumb" alt="preview" style="display:none;" />
+          <div id="imgPreviewHint" class="muted">ยังไม่ได้เลือกรูป</div>
+          <textarea id="imgIO" placeholder="วาง/ดู JSON ของ Images ที่นี่"></textarea>
+        </div>
+      </div>
+    </details>
+  </section>
+</header>
+
+<div class="wrap">
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- ✅ Modal Edit Image -->
+<div class="modalBack" id="editModalBack">
+  <div class="modal">
+    <h2>แก้ไขรูป</h2>
+    <div class="row2">
+      <div style="display:grid; gap:8px;">
+        <label class="muted">ชื่อรูป</label>
+        <input id="editImgTitle" />
+        <label class="muted">หมวด (Album)</label>
+        <select id="editImgAlbum"></select>
+      </div>
+      <div style="display:grid; gap:8px;">
+        <label class="muted">คำบรรยาย</label>
+        <textarea id="editImgCaption" style="min-height:120px;"></textarea>
+      </div>
+    </div>
+    <div class="toolbar" style="margin:0; justify-content:flex-end;">
+      <button class="btn secondary" id="editCancel">ยกเลิก</button>
+      <button class="btn ok" id="editSave">บันทึกการแก้ไข</button>
+    </div>
+    <div class="muted">* ตอนนี้แก้ได้: title/caption/album (ยังไม่เปลี่ยนไฟล์รูป)</div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<script>
+  const LS_NOTES  = "vault_notes_edit_v1";
+  const LS_IMAGES = "vault_images_edit_v1";
+  const LS_ALBUMS = "vault_image_albums_edit_v1";
+  const $ = (id) => document.getElementById(id);
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+  function fmtTime(ms){
+    const d = new Date(ms);
+    return d.toLocaleString("th-TH", { year:"numeric", month:"short", day:"2-digit", hour:"2-digit", minute:"2-digit" });
+  }
+  function showToast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"), 900);
+  }
+  function setStatus(msg){ $("statusPill").textContent = msg; }
+
+  async function copyText(text){
+    try{
+      await navigator.clipboard.writeText(text);
+      showToast("✅ Copied");
+    }catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("✅ Copied");
+    }
+  }
+
+  function safeUUID(){
+    if (crypto?.randomUUID) return crypto.randomUUID();
+    return "id_" + Math.random().toString(16).slice(2) + "_" + Date.now();
+  }
+
+  const DEFAULT_NOTES = [
+    { id: safeUUID(), title: "ตัวอย่าง: Prompt", body: "ar 9:16, 8k, pastel, shallow depth of field", createdAt: Date.now()-100000 },
+  ];
+  const DEFAULT_IMAGES = [];
+  const DEFAULT_ALBUMS = ["default", "golf1", "golf2"];
+
+  function loadArray(key, fallback){
+    try{
+      const raw = localStorage.getItem(key);
+      if(!raw) return fallback;
+      const data = JSON.parse(raw);
+      return Array.isArray(data) ? data : fallback;
+    }catch(e){ return fallback; }
+  }
+
+  let NOTES  = loadArray(LS_NOTES, DEFAULT_NOTES);
+  let IMAGES = loadArray(LS_IMAGES, DEFAULT_IMAGES);
+  let ALBUMS = loadArray(LS_ALBUMS, DEFAULT_ALBUMS);
+
+  function saveNotes(){ localStorage.setItem(LS_NOTES, JSON.stringify(NOTES)); }
+  function saveImages(){ localStorage.setItem(LS_IMAGES, JSON.stringify(IMAGES)); }
+  function saveAlbums(){ localStorage.setItem(LS_ALBUMS, JSON.stringify(ALBUMS)); }
+
+  // Tabs
+  let MODE = "notes";
+  function setMode(mode){
+    MODE = mode;
+    $("tabNotes").classList.toggle("active", mode==="notes");
+    $("tabImages").classList.toggle("active", mode==="images");
+    $("notesSection").style.display  = (mode==="notes") ? "" : "none";
+    $("imagesSection").style.display = (mode==="images") ? "" : "none";
+    setStatus(mode==="notes" ? "Notes mode" : "Images mode");
+    render();
+  }
+  $("tabNotes").addEventListener("click", ()=>setMode("notes"));
+  $("tabImages").addEventListener("click", ()=>setMode("images"));
+
+  // Albums
+  function normalizeAlbumName(name){
+    return String(name || "").trim().replace(/\s+/g, "_");
+  }
+  function refreshAlbumDropdowns(){
+    const sel = $("albumSelect");
+    const current = sel.value || "default";
+    sel.innerHTML = ALBUMS.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
+    sel.value = ALBUMS.includes(current) ? current : "default";
+
+    const f = $("albumFilter");
+    const curF = f.value || "ALL";
+    f.innerHTML =
+      `<option value="ALL">ทั้งหมด</option>` +
+      ALBUMS.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
+    f.value = (curF === "ALL" || ALBUMS.includes(curF)) ? curF : "ALL";
+  }
+
+  $("addAlbumBtn").addEventListener("click", ()=>{
+    const name = normalizeAlbumName($("newAlbumName").value);
+    if(!name){ alert("พิมพ์ชื่อหมวดก่อน"); return; }
+    if(ALBUMS.includes(name)){ alert("มีหมวดนี้อยู่แล้ว"); return; }
+    ALBUMS.push(name);
+    saveAlbums();
+    $("newAlbumName").value = "";
+    refreshAlbumDropdowns();
+    showToast("➕ เพิ่มหมวดแล้ว");
+  });
+
+  $("deleteAlbumBtn").addEventListener("click", ()=>{
+    const target = $("albumSelect").value || "default";
+    if(target === "default"){ alert("ลบหมวด default ไม่ได้"); return; }
+
+    const countInAlbum = IMAGES.filter(x => (x.album || "default") === target).length;
+    const mode = prompt(
+      `ต้องการลบหมวด "${target}"\n` +
+      `มีรูปอยู่ ${countInAlbum} รูป\n\n` +
+      `พิมพ์ 1 = ลบหมวด + ย้ายรูปทั้งหมดไป default\n` +
+      `พิมพ์ 2 = ลบหมวด + ลบรูปทั้งหมดในหมวดนี้`
+    );
+    if(mode !== "1" && mode !== "2") return;
+
+    if(mode === "1"){
+      IMAGES = IMAGES.map(img => ((img.album || "default") === target) ? ({...img, album:"default"}) : img);
+    }else{
+      IMAGES = IMAGES.filter(img => (img.album || "default") !== target);
+    }
+
+    ALBUMS = ALBUMS.filter(a => a !== target);
+    if(!ALBUMS.includes("default")) ALBUMS.unshift("default");
+
+    saveImages(); saveAlbums();
+    refreshAlbumDropdowns();
+    $("albumFilter").value = "ALL";
+    showToast("🗑️ ลบหมวดแล้ว");
+    render();
+  });
+
+  $("albumFilter").addEventListener("change", render);
+
+  // ✅ Edit modal state
+  let editingImageId = null;
+  function openEditModal(image){
+    editingImageId = image.id;
+
+    $("editImgTitle").value = image.title || "";
+    $("editImgCaption").value = image.caption || "";
+
+    // album dropdown
+    const dd = $("editImgAlbum");
+    dd.innerHTML = ALBUMS.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
+    dd.value = ALBUMS.includes(image.album) ? image.album : "default";
+
+    $("editModalBack").classList.add("show");
+  }
+  function closeEditModal(){
+    editingImageId = null;
+    $("editModalBack").classList.remove("show");
+  }
+  $("editCancel").addEventListener("click", closeEditModal);
+  $("editModalBack").addEventListener("click", (e)=>{
+    if(e.target === $("editModalBack")) closeEditModal();
+  });
+
+  $("editSave").addEventListener("click", ()=>{
+    if(!editingImageId) return;
+    const idx = IMAGES.findIndex(x => x.id === editingImageId);
+    if(idx < 0) return;
+
+    const newTitle = $("editImgTitle").value.trim() || "Untitled Image";
+    const newCaption = $("editImgCaption").value.trim();
+    const newAlbum = $("editImgAlbum").value || "default";
+
+    IMAGES[idx] = { ...IMAGES[idx], title:newTitle, caption:newCaption, album:newAlbum };
+    saveImages();
+    closeEditModal();
+    showToast("✅ แก้ไขแล้ว");
+    render();
+  });
+
+  // Render
+  function render(){
+    const grid = $("grid");
+
+    if(MODE === "notes"){
+      const q = $("noteSearch").value.trim().toLowerCase();
+      const filtered = NOTES
+        .filter(n => !q || (n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q)))
+        .sort((a,b)=>b.createdAt - a.createdAt);
+
+      $("noteCount").textContent = `${filtered.length} notes`;
+
+      grid.innerHTML = filtered.map(n => `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="title">${escapeHtml(n.title || "Untitled")}</div>
+              <div class="meta">บันทึกเมื่อ: ${escapeHtml(fmtTime(n.createdAt))}</div>
+            </div>
+            <div class="actions">
+              <button class="btn ok" data-note-copy="${n.id}">Copy</button>
+              <button class="btn secondary" data-note-copyall="${n.id}">Copy all</button>
+              <button class="btn danger" data-note-del="${n.id}">ลบ</button>
+            </div>
+          </div>
+          <pre>${escapeHtml(n.body || "")}</pre>
+        </div>
+      `).join("");
+
+      document.querySelectorAll("[data-note-copy]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-note-copy");
+          const n = NOTES.find(x=>x.id===id);
+          if(n) copyText(n.body || "");
+        });
+      });
+      document.querySelectorAll("[data-note-copyall]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-note-copyall");
+          const n = NOTES.find(x=>x.id===id);
+          if(n) copyText(`${n.title}\n\n${n.body}`);
+        });
+      });
+      document.querySelectorAll("[data-note-del]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-note-del");
+          const n = NOTES.find(x=>x.id===id);
+          if(!n) return;
+          if(!confirm(`ลบโน๊ต "${n.title}" ?`)) return;
+          NOTES = NOTES.filter(x=>x.id!==id);
+          saveNotes();
+          render();
+          showToast("🗑️ ลบแล้ว");
+        });
+      });
+
+    }else{
+      refreshAlbumDropdowns();
+
+      const q = $("imgSearch").value.trim().toLowerCase();
+      const filterAlbum = $("albumFilter").value || "ALL";
+
+      const filtered = IMAGES
+        .filter(im => {
+          const passSearch = !q || ((im.title||"").toLowerCase().includes(q) || (im.caption||"").toLowerCase().includes(q));
+          const passAlbum = (filterAlbum === "ALL") || ((im.album || "default") === filterAlbum);
+          return passSearch && passAlbum;
+        })
+        .sort((a,b)=>b.createdAt - a.createdAt);
+
+      $("imgCount").textContent = `${filtered.length} images`;
+
+      grid.innerHTML = filtered.map(im => `
+        <div class="card">
+          <div class="row">
+            <div>
+              <div class="title">${escapeHtml(im.title || "Untitled Image")} <span class="badge">${escapeHtml(im.album || "default")}</span></div>
+              <div class="meta">บันทึกเมื่อ: ${escapeHtml(fmtTime(im.createdAt))}</div>
+            </div>
+            <div class="actions">
+              <button class="btn secondary" data-img-edit="${im.id}">Edit</button>
+              <button class="btn ok" data-img-copy-url="${im.id}">Copy DataURL</button>
+              <button class="btn secondary" data-img-copy-caption="${im.id}">Copy Caption</button>
+              <button class="btn danger" data-img-del="${im.id}">ลบ</button>
+            </div>
+          </div>
+
+          ${im.dataUrl ? `<img class="thumb" src="${escapeHtml(im.dataUrl)}" alt="${escapeHtml(im.title)}" />` : ""}
+
+          ${im.caption ? `<pre>${escapeHtml(im.caption)}</pre>` : `<div class="muted">ไม่มีคำบรรยาย</div>`}
+        </div>
+      `).join("");
+
+      document.querySelectorAll("[data-img-edit]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-img-edit");
+          const im = IMAGES.find(x=>x.id===id);
+          if(im) openEditModal(im);
+        });
+      });
+
+      document.querySelectorAll("[data-img-copy-url]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-img-copy-url");
+          const im = IMAGES.find(x=>x.id===id);
+          if(im) copyText(im.dataUrl || "");
+        });
+      });
+      document.querySelectorAll("[data-img-copy-caption]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-img-copy-caption");
+          const im = IMAGES.find(x=>x.id===id);
+          if(im) copyText(im.caption || "");
+        });
+      });
+      document.querySelectorAll("[data-img-del]").forEach(btn=>{
+        btn.addEventListener("click", ()=>{
+          const id = btn.getAttribute("data-img-del");
+          const im = IMAGES.find(x=>x.id===id);
+          if(!im) return;
+          if(!confirm(`ลบรูป "${im.title}" ?`)) return;
+          IMAGES = IMAGES.filter(x=>x.id!==id);
+          saveImages();
+          render();
+          showToast("🗑️ ลบแล้ว");
+        });
+      });
+    }
+  }
+
+  // Notes actions
+  $("noteAdd").addEventListener("click", ()=>{
+    const title = $("noteTitle").value.trim() || "Untitled";
+    const body  = $("noteBody").value.trim();
+    if(!body){ alert("พิมพ์เนื้อหาโน๊ตก่อนนะ"); return; }
+    NOTES.push({ id: safeUUID(), title, body, createdAt: Date.now() });
+    saveNotes();
+    $("noteTitle").value = "";
+    $("noteBody").value  = "";
+    showToast("✅ บันทึกโน๊ตแล้ว");
+    render();
+  });
+  $("noteCopyDraft").addEventListener("click", ()=>{
+    const title = $("noteTitle").value.trim();
+    const body = $("noteBody").value.trim();
+    if(!title && !body){ alert("ยังไม่มีข้อความให้คัดลอก"); return; }
+    copyText(title ? `${title}\n\n${body}` : body);
+  });
+  $("noteSearch").addEventListener("input", render);
+  $("noteClearSearch").addEventListener("click", ()=>{ $("noteSearch").value=""; render(); });
+  $("noteExport").addEventListener("click", ()=>{
+    const out = JSON.stringify(NOTES, null, 2);
+    $("noteIO").value = out;
+    copyText(out);
+    showToast("📦 Export Notes + Copied");
+  });
+  $("noteImport").addEventListener("click", ()=>{
+    const raw = $("noteIO").value.trim();
+    if(!raw){ alert("วาง JSON Notes ในกล่องก่อน"); return; }
+    try{
+      const data = JSON.parse(raw);
+      if(!Array.isArray(data)) throw new Error("JSON ต้องเป็น array");
+      NOTES = data.map(n => ({
+        id: String(n.id || safeUUID()),
+        title: String(n.title || "Untitled"),
+        body: String(n.body || ""),
+        createdAt: Number(n.createdAt || Date.now())
+      }));
+      saveNotes();
+      showToast("✅ Import Notes แล้ว");
+      render();
+    }catch(e){
+      alert("Import Notes ไม่สำเร็จ: " + e.message);
+    }
+  });
+  $("noteReset").addEventListener("click", ()=>{
+    if(!confirm("Reset Notes เป็นตัวอย่าง? (Notes เดิมจะหาย)")) return;
+    NOTES = DEFAULT_NOTES;
+    saveNotes();
+    showToast("♻️ Reset Notes");
+    render();
+  });
+
+  // Images helpers
+  function fileToDataURL(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("อ่านไฟล์ไม่สำเร็จ"));
+      reader.readAsDataURL(file);
+    });
+  }
+  function looksLikeImageUrl(url){
+    return /^https?:\/\//i.test(url) && /\.(png|jpe?g|webp|gif|bmp|svg)(\?.*)?$/i.test(url);
+  }
+  async function fetchImageAsDataUrl(url){
+    const res = await fetch(url, { mode: "cors" });
+    if(!res.ok) throw new Error("Fetch failed: " + res.status);
+    const blob = await res.blob();
+    if(!blob.type.startsWith("image/")) throw new Error("URL ไม่ใช่รูปภาพ");
+    return await new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ""));
+      reader.onerror = () => reject(new Error("อ่านรูปจาก blob ไม่สำเร็จ"));
+      reader.readAsDataURL(blob);
+    });
+  }
+  async function addImageDataUrlToVault({title, caption, dataUrl}){
+    const album = $("albumSelect").value || "default";
+    IMAGES.push({ id: safeUUID(), album, title, caption, dataUrl, createdAt: Date.now() });
+    saveImages();
+    showToast("✅ บันทึกรูปแล้ว");
+    render();
+  }
+
+  // Images actions
+  $("imgSearch").addEventListener("input", render);
+  $("imgClearSearch").addEventListener("click", ()=>{ $("imgSearch").value=""; render(); });
+
+  $("imgFile").addEventListener("change", ()=>{
+    const file = $("imgFile").files?.[0];
+    const prev = $("imgPreview");
+    const hint = $("imgPreviewHint");
+    if(!file){
+      prev.style.display = "none";
+      hint.style.display = "";
+      hint.textContent = "ยังไม่ได้เลือกรูป";
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    prev.src = url;
+    prev.style.display = "";
+    hint.style.display = "none";
+  });
+
+  $("imgAdd").addEventListener("click", async ()=>{
+    const title = $("imgTitle").value.trim() || "Untitled Image";
+    const caption = $("imgCaption").value.trim();
+    const file = $("imgFile").files?.[0];
+    if(!file){ alert("เลือกไฟล์รูปก่อนนะ"); return; }
+    try{
+      setStatus("Reading image...");
+      const dataUrl = await fileToDataURL(file);
+      await addImageDataUrlToVault({ title, caption, dataUrl });
+
+      $("imgTitle").value = "";
+      $("imgCaption").value = "";
+      $("imgFile").value = "";
+      $("imgPreview").style.display = "none";
+      $("imgPreviewHint").style.display = "";
+      $("imgPreviewHint").textContent = "ยังไม่ได้เลือกรูป";
+
+      setStatus("Images mode");
+    }catch(e){
+      setStatus("Error");
+      alert("บันทึกรูปไม่สำเร็จ: " + e.message);
+    }
+  });
+
+  $("imgExport").addEventListener("click", ()=>{
+    const out = JSON.stringify({ albums: ALBUMS, images: IMAGES }, null, 2);
+    $("imgIO").value = out;
+    copyText(out);
+    showToast("📦 Export Images + Copied");
+  });
+
+  $("imgImport").addEventListener("click", ()=>{
+    const raw = $("imgIO").value.trim();
+    if(!raw){ alert("วาง JSON Images ในกล่องก่อน"); return; }
+    try{
+      const obj = JSON.parse(raw);
+      if (Array.isArray(obj)) {
+        IMAGES = obj.map(im => ({
+          id: String(im.id || safeUUID()),
+          album: String(im.album || "default"),
+          title: String(im.title || "Untitled Image"),
+          caption: String(im.caption || ""),
+          dataUrl: String(im.dataUrl || ""),
+          createdAt: Number(im.createdAt || Date.now())
+        }));
+      } else {
+        const albums = Array.isArray(obj.albums) ? obj.albums.map(a=>String(a)) : ALBUMS;
+        const images = Array.isArray(obj.images) ? obj.images : [];
+        ALBUMS = Array.from(new Set(albums.length ? albums : ALBUMS));
+        IMAGES = images.map(im => ({
+          id: String(im.id || safeUUID()),
+          album: String(im.album || "default"),
+          title: String(im.title || "Untitled Image"),
+          caption: String(im.caption || ""),
+          dataUrl: String(im.dataUrl || ""),
+          createdAt: Number(im.createdAt || Date.now())
+        }));
+      }
+
+      const fromImages = IMAGES.map(x=>x.album || "default");
+      ALBUMS = Array.from(new Set(["default", ...ALBUMS, ...fromImages]));
+      saveImages();
+      saveAlbums();
+
+      showToast("✅ Import Images แล้ว");
+      render();
+    }catch(e){
+      alert("Import Images ไม่สำเร็จ: " + e.message);
+    }
+  });
+
+  $("imgReset").addEventListener("click", ()=>{
+    if(!confirm("Reset Images? (รูปเดิมจะหาย)")) return;
+    IMAGES = DEFAULT_IMAGES;
+    ALBUMS = DEFAULT_ALBUMS;
+    saveImages();
+    saveAlbums();
+    showToast("♻️ Reset Images");
+    render();
+  });
+
+  // Drag drop + paste + url
+  const dropZone = $("dropZone");
+  const imgUrlEl = $("imgUrl");
+
+  if (dropZone){
+    dropZone.addEventListener("dragover", (e)=>{ e.preventDefault(); dropZone.classList.add("active"); });
+    dropZone.addEventListener("dragleave", ()=>dropZone.classList.remove("active"));
+    dropZone.addEventListener("drop", async (e)=>{
+      e.preventDefault();
+      dropZone.classList.remove("active");
+
+      const title = $("imgTitle").value.trim() || "Dropped Image";
+      const caption = $("imgCaption").value.trim();
+
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && file.type.startsWith("image/")) {
+        try{
+          setStatus("Reading dropped file...");
+          const dataUrl = await fileToDataURL(file);
+          await addImageDataUrlToVault({ title, caption, dataUrl });
+          setStatus("Images mode");
+          return;
+        }catch(err){
+          setStatus("Error");
+          alert("อ่านไฟล์ที่ลากมาไม่สำเร็จ: " + err.message);
+          return;
+        }
+      }
+
+      const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
+      if (url && url.trim()){
+        const u = url.trim();
+        if (!looksLikeImageUrl(u)) {
+          alert("ลากจากเว็บได้เป็น URL แต่ไม่ใช่ลิงก์ไฟล์รูปโดยตรง\nแนะนำ: Copy image → Ctrl+V");
+          return;
+        }
+        try{
+          setStatus("Fetching image URL...");
+          const dataUrl = await fetchImageAsDataUrl(u);
+          await addImageDataUrlToVault({ title, caption: caption || u, dataUrl });
+          setStatus("Images mode");
+          return;
+        }catch(err){
+          setStatus("Error");
+          alert("ดึงรูปจาก URL ไม่สำเร็จ (อาจติด CORS): " + err.message + "\n\nแนะนำ: Copy image → Ctrl+V");
+          return;
+        }
+      }
+
+      alert("ไม่พบไฟล์รูปหรือ URL ที่ใช้ได้");
+    });
+  }
+
+  document.addEventListener("paste", async (e)=>{
+    if (MODE !== "images") return;
+    const items = e.clipboardData?.items || [];
+    for (const it of items){
+      if (it.type && it.type.startsWith("image/")){
+        const file = it.getAsFile();
+        if(!file) continue;
+        const title = $("imgTitle").value.trim() || "Pasted Image";
+        const caption = $("imgCaption").value.trim();
+        try{
+          setStatus("Reading pasted image...");
+          const dataUrl = await fileToDataURL(file);
+          await addImageDataUrlToVault({ title, caption, dataUrl });
+          setStatus("Images mode");
+        }catch(err){
+          setStatus("Error");
+          alert("วางรูปไม่สำเร็จ: " + err.message);
+        }
+        return;
+      }
+    }
+  });
+
+  $("imgAddFromUrl").addEventListener("click", async ()=>{
+    const url = (imgUrlEl.value || "").trim();
+    if(!url){ alert("วาง URL รูปก่อนนะ"); return; }
+
+    const title = $("imgTitle").value.trim() || "Image URL";
+    const caption = $("imgCaption").value.trim() || url;
+
+    if (!looksLikeImageUrl(url)) {
+      const ok = confirm("URL นี้อาจไม่ลงท้ายด้วย .jpg/.png ฯลฯ\nลองดึงดูไหม?");
+      if(!ok) return;
+    }
+
+    try{
+      setStatus("Fetching image URL...");
+      const dataUrl = await fetchImageAsDataUrl(url);
+      await addImageDataUrlToVault({ title, caption, dataUrl });
+      imgUrlEl.value = "";
+      setStatus("Images mode");
+    }catch(err){
+      setStatus("Error");
+      alert("ดึงรูปจาก URL ไม่สำเร็จ (อาจติด CORS): " + err.message + "\n\nแนะนำ: Copy image → Ctrl+V");
+    }
+  });
+
+  // init
+  $("noteSearch").addEventListener("input", render);
+  $("noteClearSearch").addEventListener("click", ()=>{ $("noteSearch").value=""; render(); });
+  refreshAlbumDropdowns();
+  setMode("notes");
+  render();
+</script>
+</body>
+</html>
